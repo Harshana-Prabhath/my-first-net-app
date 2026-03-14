@@ -41,6 +41,7 @@ builder.Services.AddAuthentication(options =>
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IItemsService, ItemService>();
 
 var app = builder.Build();
 
@@ -67,5 +68,17 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<MyAppContext>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    
+    // Ensure the database is created/migrated before seeding
+    await context.Database.MigrateAsync(); 
+    
+    // Run the seeder
+    await DbSeeder.SeedDataAsync(context, userManager);
+}
 
 app.Run();
